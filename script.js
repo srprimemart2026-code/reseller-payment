@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzXcB8kc5zFDr7Iuwj_FM6XV-ZWWP0haB9ihNHlRSJPaPHSiY5eqdI7v3843YSwCQbB/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzLZJe_rLmVoLucUPvcv6geGFISXlyKABeU6-H2_rVA8y07a5F_5ppIfZChklsIGrBd/exec";
 const ADMIN_PASSCODE = "461381Shirin";
 
 let currentReseller = null;
