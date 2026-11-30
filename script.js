@@ -1,245 +1,333 @@
-// Sample Reseller Database (Replace or connect with Google Sheets / API later)
-const RESELLER_DATA = [
-  {
-    id: "SR-101",
-    name: "Tanvir Hasan",
-    phone: "01711000001",
-    orders: [
-      {
-        orderId: "#ORD-501",
-        date: "2026-11-20",
-        product: "Wireless Neckband Pro",
-        commission: 180,
-        deliveryStatus: "Delivered",
-        paymentStatus: "Paid (Trx: 9X4K)"
-      },
-      {
-        orderId: "#ORD-508",
-        date: "2026-11-24",
-        product: "Smart Watch Ultra",
-        commission: 250,
-        deliveryStatus: "Delivered",
-        paymentStatus: "Unpaid"
-      },
-      {
-        orderId: "#ORD-514",
-        date: "2026-11-27",
-        product: "Mini Portable Blender",
-        commission: 200,
-        deliveryStatus: "Delivered",
-        paymentStatus: "Unpaid"
-      },
-      {
-        orderId: "#ORD-519",
-        date: "2026-11-29",
-        product: "LED Desk Lamp",
-        commission: 120,
-        deliveryStatus: "In Transit",
-        paymentStatus: "Pending Delivery"
-      }
-    ]
-  },
-  {
-    id: "SR-102",
-    name: "Nusrat Jahan",
-    phone: "01811000002",
-    orders: [
-      {
-        orderId: "#ORD-503",
-        date: "2026-11-21",
-        product: "Kitchen Organizer Rack",
-        commission: 220,
-        deliveryStatus: "Delivered",
-        paymentStatus: "Paid (Trx: 3M8P)"
-      },
-      {
-        orderId: "#ORD-511",
-        date: "2026-11-26",
-        product: "Electric Kettle 2L",
-        commission: 190,
-        deliveryStatus: "Returned",
-        paymentStatus: "Cancelled"
-      }
-    ]
-  }
-];
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzXcB8kc5zFDr7Iuwj_FM6XV-ZWWP0haB9ihNHlRSJPaPHSiY5eqdI7v3843YSwCQbB/exec";
 
 let currentReseller = null;
 let currentAvailableBalance = 0;
+let adminPin = sessionStorage.getItem("sr_admin_pin") || "";
 
-// DOM Elements
-const lookupForm = document.getElementById("lookupForm");
-const resellerQueryInput = document.getElementById("resellerQuery");
-const lookupMessage = document.getElementById("lookupMessage");
-const dashboardArea = document.getElementById("dashboardArea");
+// Toggle Reseller & Admin Views
+const resellerView = document.getElementById("resellerView");
+const adminView = document.getElementById("adminView");
+const toggleAdminBtn = document.getElementById("toggleAdminBtn");
 
-const resellerNameEl = document.getElementById("resellerName");
-const resellerIdDisplayEl = document.getElementById("resellerIdDisplay");
-const resellerPhoneDisplayEl = document.getElementById("resellerPhoneDisplay");
-
-const totalOrdersEl = document.getElementById("totalOrders");
-const totalEarnedEl = document.getElementById("totalEarned");
-const totalPaidEl = document.getElementById("totalPaid");
-const availableBalanceEl = document.getElementById("availableBalance");
-const ledgerBody = document.getElementById("ledgerBody");
-
-const withdrawForm = document.getElementById("withdrawForm");
-const withdrawFeedback = document.getElementById("withdrawFeedback");
-const requestList = document.getElementById("requestList");
-
-// Search Reseller
-lookupForm.addEventListener("submit", function (e) {
-  e.preventDefault();
-  const query = resellerQueryInput.value.trim().toLowerCase();
-
-  const found = RESELLER_DATA.find(
-    (r) => r.id.toLowerCase() === query || r.phone === query
-  );
-
-  if (!found) {
-    dashboardArea.classList.add("hidden");
-    showAlert(
-      lookupMessage,
-      "No reseller found with this ID or phone number. Please check and try again.",
-      "error"
-    );
-    return;
+toggleAdminBtn.addEventListener("click", () => {
+  const isAdminVisible = !adminView.classList.contains("hidden");
+  if (isAdminVisible) {
+    adminView.classList.add("hidden");
+    resellerView.classList.remove("hidden");
+    toggleAdminBtn.textContent = "Admin Panel";
+  } else {
+    resellerView.classList.add("hidden");
+    adminView.classList.remove("hidden");
+    toggleAdminBtn.textContent = "Back to Reseller Portal";
+    if (adminPin) {
+      loadAdminDashboard();
+    }
   }
-
-  lookupMessage.classList.add("hidden");
-  currentReseller = found;
-  renderDashboard(found);
 });
 
-// Render Reseller Dashboard
-function renderDashboard(reseller) {
-  dashboardArea.classList.remove("hidden");
+// ==================== RESELLER LOOKUP ====================
+document.getElementById("lookupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const query = document.getElementById("resellerQuery").value.trim();
+  const btn = document.getElementById("searchBtn");
+  const msgEl = document.getElementById("lookupMessage");
 
-  resellerNameEl.textContent = reseller.name;
-  resellerIdDisplayEl.textContent = reseller.id;
-  resellerPhoneDisplayEl.textContent = reseller.phone;
+  btn.disabled = true;
+  btn.textContent = "Checking...";
+  msgEl.classList.add("hidden");
+
+  try {
+    const res = await fetch(`${SCRIPT_URL}?action=getResellerData&query=${encodeURIComponent(query)}`);
+    const data = await res.json();
+
+    if (!data.success) {
+      document.getElementById("dashboardArea").classList.add("hidden");
+      showAlert(msgEl, data.message || "Reseller not found.", "error");
+    } else {
+      currentReseller = data.reseller;
+      renderResellerDashboard(data.reseller, data.orders, data.requests);
+    }
+  } catch (err) {
+    showAlert(msgEl, "Connection error. Please check your internet or Script permissions.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Check Balance";
+  }
+});
+
+function renderResellerDashboard(reseller, orders, requests) {
+  document.getElementById("dashboardArea").classList.remove("hidden");
+  document.getElementById("resellerName").textContent = reseller.name;
+  document.getElementById("resellerIdDisplay").textContent = reseller.id;
+  document.getElementById("resellerPhoneDisplay").textContent = reseller.phone;
+  document.getElementById("accountNumber").value = reseller.phone;
 
   let deliveredCount = 0;
   let totalEarned = 0;
   let totalPaid = 0;
   let available = 0;
 
+  const ledgerBody = document.getElementById("ledgerBody");
   ledgerBody.innerHTML = "";
 
-  reseller.orders.forEach((order) => {
-    const isDelivered = order.deliveryStatus === "Delivered";
-    const isPaid = order.paymentStatus.startsWith("Paid");
+  orders.forEach((o) => {
+    const comm = Number(o.commission) || 0;
+    const isDelivered = o.deliveryStatus === "Delivered";
+    const isPaid = String(o.paymentStatus).startsWith("Paid");
 
     if (isDelivered) {
       deliveredCount++;
-      totalEarned += order.commission;
-      if (isPaid) {
-        totalPaid += order.commission;
-      } else {
-        available += order.commission;
-      }
+      totalEarned += comm;
+      if (isPaid) totalPaid += comm;
+      else available += comm;
     }
 
-    const row = document.createElement("tr");
-    row.innerHTML = `
-      <td><strong>${order.orderId}</strong></td>
-      <td>${order.date}</td>
-      <td>${order.product}</td>
-      <td><strong>৳${order.commission}</strong></td>
-      <td>${getDeliveryBadge(order.deliveryStatus)}</td>
-      <td>${getPaymentBadge(order.paymentStatus)}</td>
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${o.orderId}</strong></td>
+      <td>${String(o.date).split("T")[0]}</td>
+      <td>${o.product}</td>
+      <td><strong>৳${comm}</strong></td>
+      <td><span class="badge ${isDelivered ? "badge-success" : "badge-warning"}">${o.deliveryStatus}</span></td>
+      <td><span class="badge ${isPaid ? "badge-success" : "badge-warning"}">${o.paymentStatus}</span></td>
     `;
-    ledgerBody.appendChild(row);
+    ledgerBody.appendChild(tr);
   });
 
   currentAvailableBalance = available;
+  document.getElementById("totalOrders").textContent = deliveredCount;
+  document.getElementById("totalEarned").textContent = `৳${totalEarned}`;
+  document.getElementById("totalPaid").textContent = `৳${totalPaid}`;
+  document.getElementById("availableBalance").textContent = `৳${available}`;
 
-  totalOrdersEl.textContent = deliveredCount;
-  totalEarnedEl.textContent = `৳${totalEarned}`;
-  totalPaidEl.textContent = `৳${totalPaid}`;
-  availableBalanceEl.textContent = `৳${available}`;
+  // Render Requests
+  const reqList = document.getElementById("requestList");
+  reqList.innerHTML = requests.length
+    ? ""
+    : `<li class="muted">No withdraw requests yet.</li>`;
 
-  // Pre-fill phone number in withdraw form
-  document.getElementById("accountNumber").value = reseller.phone;
-  withdrawFeedback.classList.add("hidden");
+  requests.slice().reverse().forEach((r) => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <strong>৳${r.amount}</strong> via ${r.method} (${r.account})<br/>
+      <span class="muted">${String(r.date).split("T")[0]} • <strong>${r.status}</strong></span>
+    `;
+    reqList.appendChild(li);
+  });
 }
 
-function getDeliveryBadge(status) {
-  if (status === "Delivered") {
-    return `<span class="badge badge-success">Delivered</span>`;
-  }
-  if (status === "In Transit") {
-    return `<span class="badge badge-warning">In Transit</span>`;
-  }
-  return `<span class="badge badge-danger">${status}</span>`;
-}
-
-function getPaymentBadge(status) {
-  if (status.startsWith("Paid")) {
-    return `<span class="badge badge-success">${status}</span>`;
-  }
-  if (status === "Unpaid") {
-    return `<span class="badge badge-warning">Unpaid (Ready)</span>`;
-  }
-  return `<span class="badge badge-danger">${status}</span>`;
-}
-
-// Handle Withdraw Request
-withdrawForm.addEventListener("submit", function (e) {
+// Submit Withdraw Request to Google Sheet
+document.getElementById("withdrawForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentReseller) return;
 
   const method = document.getElementById("paymentMethod").value;
   const account = document.getElementById("accountNumber").value.trim();
   const amount = Number(document.getElementById("withdrawAmount").value);
+  const feedback = document.getElementById("withdrawFeedback");
+  const btn = document.getElementById("withdrawSubmitBtn");
 
   if (amount < 200) {
-    showAlert(withdrawFeedback, "Minimum withdraw amount is ৳200.", "error");
+    showAlert(feedback, "Minimum withdraw is ৳200.", "error");
     return;
   }
-
   if (amount > currentAvailableBalance) {
-    showAlert(
-      withdrawFeedback,
-      `Insufficient available balance. You can withdraw up to ৳${currentAvailableBalance}.`,
-      "error"
-    );
+    showAlert(feedback, `Max available balance is ৳${currentAvailableBalance}.`, "error");
     return;
   }
 
-  // Deduct from session display balance
-  currentAvailableBalance -= amount;
-  availableBalanceEl.textContent = `৳${currentAvailableBalance}`;
+  btn.disabled = true;
+  btn.textContent = "Submitting...";
 
-  const timestamp = new Date().toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "submitWithdraw",
+        resellerId: currentReseller.id,
+        resellerName: currentReseller.name,
+        method,
+        account,
+        amount
+      })
+    });
+    const result = await res.json();
 
-  if (requestList.querySelector(".muted")) {
-    requestList.innerHTML = "";
+    if (result.success) {
+      showAlert(feedback, `Request (${result.requestId}) saved to sheet!`, "success");
+      document.getElementById("withdrawAmount").value = "";
+      document.getElementById("lookupForm").dispatchEvent(new Event("submit"));
+    }
+  } catch (err) {
+    showAlert(feedback, "Failed to submit request.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Submit Withdraw Request";
   }
-
-  const item = document.createElement("li");
-  item.innerHTML = `
-    <strong>৳${amount}</strong> via <strong>${method}</strong> (${account})<br/>
-    <span class="muted">Reseller: ${currentReseller.id} • ${timestamp} • Status: Pending Payout</span>
-  `;
-  requestList.prepend(item);
-
-  showAlert(
-    withdrawFeedback,
-    `Withdraw request of ৳${amount} via ${method} submitted successfully!`,
-    "success"
-  );
-
-  document.getElementById("withdrawAmount").value = "";
 });
 
-function showAlert(element, message, type) {
-  element.textContent = message;
-  element.className = `alert ${type === "error" ? "alert-error" : "alert-success"}`;
-  element.classList.remove("hidden");
+// ==================== ADMIN PANEL ====================
+document.getElementById("adminLoginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  adminPin = document.getElementById("adminPinInput").value.trim();
+  loadAdminDashboard();
+});
+
+document.getElementById("refreshAdminBtn").addEventListener("click", loadAdminDashboard);
+
+document.getElementById("logoutAdminBtn").addEventListener("click", () => {
+  adminPin = "";
+  sessionStorage.removeItem("sr_admin_pin");
+  document.getElementById("adminDashboard").classList.add("hidden");
+  document.getElementById("adminLoginCard").classList.remove("hidden");
+});
+
+async function loadAdminDashboard() {
+  const loginMsg = document.getElementById("adminLoginMsg");
+  try {
+    const res = await fetch(`${SCRIPT_URL}?action=getAdminData&pin=${encodeURIComponent(adminPin)}`);
+    const data = await res.json();
+
+    if (!data.success) {
+      showAlert(loginMsg, data.message || "Wrong PIN", "error");
+      return;
+    }
+
+    sessionStorage.setItem("sr_admin_pin", adminPin);
+    loginMsg.classList.add("hidden");
+    document.getElementById("adminLoginCard").classList.add("hidden");
+    document.getElementById("adminDashboard").classList.remove("hidden");
+
+    renderAdminTables(data.orders, data.requests);
+  } catch (err) {
+    showAlert(loginMsg, "Error connecting to Google Sheets.", "error");
+  }
+}
+
+function renderAdminTables(orders, requests) {
+  // 1. Withdraw Requests Table
+  const reqBody = document.getElementById("adminRequestsBody");
+  reqBody.innerHTML = "";
+  requests.slice().reverse().forEach((req) => {
+    const isPending = req.status === "Pending";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${req.requestId}</strong></td>
+      <td>${req.resellerName} (${req.resellerId})</td>
+      <td>${req.method} - <strong>${req.account}</strong></td>
+      <td><strong>৳${req.amount}</strong></td>
+      <td>${String(req.date).split("T")[0]}</td>
+      <td>
+        ${
+          isPending
+            ? `<button class="btn btn-success btn-sm" onclick="approveWithdraw('${req.requestId}')">Mark Paid</button>`
+            : `<span class="badge badge-success">${req.status}</span>`
+        }
+      </td>
+    `;
+    reqBody.appendChild(tr);
+  });
+
+  // 2. Orders Management Table
+  const ordBody = document.getElementById("adminOrdersBody");
+  ordBody.innerHTML = "";
+  orders.slice().reverse().forEach((o) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${o.orderId}</strong></td>
+      <td>${o.resellerId}</td>
+      <td>${o.product}</td>
+      <td>৳${o.commission}</td>
+      <td>${o.deliveryStatus}</td>
+      <td>${o.paymentStatus}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="markOrderDeliveredPaid('${o.orderId}')">
+          Delivered & Paid
+        </button>
+      </td>
+    `;
+    ordBody.appendChild(tr);
+  });
+}
+
+// Add New Reseller
+document.getElementById("addResellerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    action: "addReseller",
+    pin: adminPin,
+    id: document.getElementById("newResellerId").value,
+    name: document.getElementById("newResellerName").value,
+    phone: document.getElementById("newResellerPhone").value
+  };
+  await sendAdminPost(payload, "New reseller saved!");
+  e.target.reset();
+});
+
+// Add New Order
+document.getElementById("addOrderForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    action: "addOrder",
+    pin: adminPin,
+    orderId: document.getElementById("newOrderId").value,
+    resellerId: document.getElementById("orderResellerId").value,
+    date: new Date().toISOString().split("T")[0],
+    product: document.getElementById("newOrderProduct").value,
+    commission: document.getElementById("newOrderCommission").value,
+    deliveryStatus: document.getElementById("newDeliveryStatus").value,
+    paymentStatus: document.getElementById("newPaymentStatus").value
+  };
+  await sendAdminPost(payload, "Order added to Google Sheet!");
+  e.target.reset();
+});
+
+// Approve Withdraw Request
+window.approveWithdraw = async function (requestId) {
+  const trxId = prompt("Enter bKash/Nagad Transaction ID (last 4 digits or full):");
+  if (!trxId) return;
+  await sendAdminPost(
+    { action: "approveRequest", pin: adminPin, requestId, trxId },
+    `Request ${requestId} marked as Paid!`
+  );
+};
+
+// Quick Mark Order Delivered & Paid
+window.markOrderDeliveredPaid = async function (orderId) {
+  const trx = prompt("Enter Trx ID for payment (or leave 'Done'):") || "Done";
+  await sendAdminPost(
+    {
+      action: "updateOrderStatus",
+      pin: adminPin,
+      orderId,
+      deliveryStatus: "Delivered",
+      paymentStatus: `Paid (Trx: ${trx})`
+    },
+    `Order ${orderId} updated!`
+  );
+};
+
+async function sendAdminPost(payload, successMsg) {
+  const statusEl = document.getElementById("adminStatusAlert");
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(statusEl, successMsg, "success");
+      loadAdminDashboard();
+    } else {
+      showAlert(statusEl, data.message || "Action failed", "error");
+    }
+  } catch (err) {
+    showAlert(statusEl, "Network error while saving.", "error");
+  }
+}
+
+function showAlert(el, msg, type) {
+  el.textContent = msg;
+  el.className = `alert ${type === "error" ? "alert-error" : "alert-success"}`;
+  el.classList.remove("hidden");
 }
