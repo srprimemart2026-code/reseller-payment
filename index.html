@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>S.R. PRIME MART — Reseller Payment Portal</title>
+  <title>S.R. PRIME MART — Reseller Payment & Admin Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -19,169 +19,270 @@
           <p>Reseller Commission & Payment Portal</p>
         </div>
       </div>
-      <div class="schedule-pill">
-        Payment Schedule: <strong>Every Wednesday & Saturday</strong>
+      <div class="topbar-actions">
+        <span class="schedule-pill">Payouts: <strong>Wed & Sat</strong></span>
+        <button id="toggleAdminBtn" class="btn btn-outline">Admin Panel</button>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <!-- Search Section -->
-    <section class="card search-card">
-      <div class="search-header">
-        <h2>Check Your Commission & Payment Status</h2>
-        <p>Enter your Reseller ID (e.g., <strong>SR-101</strong>) or registered phone number (e.g., <strong>01711000001</strong>).</p>
+    <!-- ==================== RESELLER VIEW ==================== -->
+    <div id="resellerView">
+      <section class="card search-card">
+        <div class="search-header">
+          <h2>Check Your Commission & Payment Status</h2>
+          <p>Enter your Reseller ID (e.g., <strong>SR-101</strong>) or registered phone number.</p>
+        </div>
+        <form id="lookupForm" class="search-form">
+          <input type="text" id="resellerQuery" placeholder="Enter Reseller ID or Phone Number..." required />
+          <button type="submit" class="btn btn-primary" id="searchBtn">Check Balance</button>
+        </form>
+        <div id="lookupMessage" class="alert hidden"></div>
+      </section>
+
+      <div id="dashboardArea" class="hidden">
+        <section class="card profile-bar">
+          <div>
+            <span class="label">Reseller Name</span>
+            <h3 id="resellerName">—</h3>
+          </div>
+          <div>
+            <span class="label">Reseller ID</span>
+            <p id="resellerIdDisplay" class="mono">—</p>
+          </div>
+          <div>
+            <span class="label">Registered Phone</span>
+            <p id="resellerPhoneDisplay" class="mono">—</p>
+          </div>
+          <div>
+            <span class="label">Account Status</span>
+            <span class="badge badge-success">Verified Reseller</span>
+          </div>
+        </section>
+
+        <section class="stats-grid">
+          <div class="card stat-card">
+            <span class="stat-label">Delivered Orders</span>
+            <h3 id="totalOrders" class="stat-value">0</h3>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Total Earned</span>
+            <h3 id="totalEarned" class="stat-value">৳0</h3>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Total Paid Out</span>
+            <h3 id="totalPaid" class="stat-value text-success">৳0</h3>
+          </div>
+          <div class="card stat-card highlight-card">
+            <span class="stat-label">Available to Withdraw</span>
+            <h3 id="availableBalance" class="stat-value text-primary">৳0</h3>
+          </div>
+        </section>
+
+        <section class="content-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Order & Commission Ledger</h3>
+              <span class="muted">Live from Google Sheets</span>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Date</th>
+                    <th>Product</th>
+                    <th>Commission</th>
+                    <th>Delivery</th>
+                    <th>Payment Status</th>
+                  </tr>
+                </thead>
+                <tbody id="ledgerBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Request Withdraw</h3>
+              <span class="muted">Min: ৳200</span>
+            </div>
+            <form id="withdrawForm" class="stack-form">
+              <div class="form-group">
+                <label for="paymentMethod">Payment Method</label>
+                <select id="paymentMethod" required>
+                  <option value="bKash">bKash (Personal)</option>
+                  <option value="Nagad">Nagad (Personal)</option>
+                  <option value="Rocket">Rocket (Personal)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="accountNumber">Account Number</label>
+                <input type="tel" id="accountNumber" placeholder="01XXXXXXXXX" pattern="01[3-9][0-9]{8}" required />
+              </div>
+              <div class="form-group">
+                <label for="withdrawAmount">Amount (BDT)</label>
+                <input type="number" id="withdrawAmount" min="200" placeholder="Min 200" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full" id="withdrawSubmitBtn">
+                Submit Withdraw Request
+              </button>
+            </form>
+            <div id="withdrawFeedback" class="alert hidden"></div>
+
+            <div class="recent-requests">
+              <h4>Your Withdraw Requests</h4>
+              <ul id="requestList" class="request-list"></ul>
+            </div>
+          </div>
+        </section>
       </div>
-      <form id="lookupForm" class="search-form">
-        <input
-          type="text"
-          id="resellerQuery"
-          placeholder="Enter Reseller ID or Phone Number..."
-          required
-        />
-        <button type="submit" class="btn btn-primary">Check Balance</button>
-      </form>
-      <div id="lookupMessage" class="alert hidden"></div>
-    </section>
+    </div>
 
-    <!-- Reseller Dashboard (Hidden until valid search) -->
-    <div id="dashboardArea" class="hidden">
-      <!-- Profile Bar -->
-      <section class="card profile-bar">
-        <div>
-          <span class="label">Reseller Name</span>
-          <h3 id="resellerName">—</h3>
-        </div>
-        <div>
-          <span class="label">Reseller ID</span>
-          <p id="resellerIdDisplay" class="mono">—</p>
-        </div>
-        <div>
-          <span class="label">Registered Phone</span>
-          <p id="resellerPhoneDisplay" class="mono">—</p>
-        </div>
-        <div>
-          <span class="label">Account Status</span>
-          <span class="badge badge-success">Verified Reseller</span>
-        </div>
+    <!-- ==================== ADMIN VIEW ==================== -->
+    <div id="adminView" class="hidden">
+      <!-- Admin Login Box -->
+      <section id="adminLoginCard" class="card admin-login-card">
+        <h2>Admin Panel Login</h2>
+        <p class="muted">Enter your secret Admin PIN to manage resellers, orders, and payouts.</p>
+        <form id="adminLoginForm" class="search-form" style="margin-top: 14px;">
+          <input type="password" id="adminPinInput" placeholder="Enter Admin PIN..." required />
+          <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
+        </form>
+        <div id="adminLoginMsg" class="alert hidden"></div>
       </section>
 
-      <!-- Summary Cards -->
-      <section class="stats-grid">
-        <div class="card stat-card">
-          <span class="stat-label">Total Delivered Orders</span>
-          <h3 id="totalOrders" class="stat-value">0</h3>
+      <!-- Admin Dashboard Content -->
+      <div id="adminDashboard" class="hidden">
+        <div class="admin-header-bar">
+          <h2>Admin Control Center</h2>
+          <div style="display:flex; gap:10px;">
+            <button id="refreshAdminBtn" class="btn btn-outline">Refresh Data</button>
+            <button id="logoutAdminBtn" class="btn btn-danger">Lock Admin</button>
+          </div>
         </div>
-        <div class="card stat-card">
-          <span class="stat-label">Total Earned Commission</span>
-          <h3 id="totalEarned" class="stat-value">৳0</h3>
-        </div>
-        <div class="card stat-card">
-          <span class="stat-label">Total Paid Out</span>
-          <h3 id="totalPaid" class="stat-value text-success">৳0</h3>
-        </div>
-        <div class="card stat-card highlight-card">
-          <span class="stat-label">Available to Withdraw</span>
-          <h3 id="availableBalance" class="stat-value text-primary">৳0</h3>
-        </div>
-      </section>
 
-      <!-- Two Column Layout: Ledger + Withdraw Request -->
-      <section class="content-grid">
-        <!-- Commission & Payment Ledger -->
-        <div class="card">
+        <div id="adminStatusAlert" class="alert hidden"></div>
+
+        <!-- Add Reseller & Add Order Forms -->
+        <section class="admin-forms-grid">
+          <div class="card">
+            <h3 style="margin-bottom: 14px;">1. Add New Reseller</h3>
+            <form id="addResellerForm" class="stack-form">
+              <div class="form-group">
+                <label>Reseller ID</label>
+                <input type="text" id="newResellerId" placeholder="e.g. SR-103" required />
+              </div>
+              <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="newResellerName" placeholder="Reseller Name" required />
+              </div>
+              <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="newResellerPhone" placeholder="01XXXXXXXXX" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Save Reseller</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom: 14px;">2. Add Reseller Order</h3>
+            <form id="addOrderForm" class="stack-form">
+              <div class="two-col">
+                <div class="form-group">
+                  <label>Order ID</label>
+                  <input type="text" id="newOrderId" placeholder="#ORD-525" required />
+                </div>
+                <div class="form-group">
+                  <label>Reseller ID</label>
+                  <input type="text" id="orderResellerId" placeholder="SR-101" required />
+                </div>
+              </div>
+              <div class="two-col">
+                <div class="form-group">
+                  <label>Product Name</label>
+                  <input type="text" id="newOrderProduct" placeholder="Product title" required />
+                </div>
+                <div class="form-group">
+                  <label>Commission (৳)</label>
+                  <input type="number" id="newOrderCommission" placeholder="200" required />
+                </div>
+              </div>
+              <div class="two-col">
+                <div class="form-group">
+                  <label>Delivery Status</label>
+                  <select id="newDeliveryStatus">
+                    <option value="In Transit">In Transit</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Returned">Returned</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Payment Status</label>
+                  <select id="newPaymentStatus">
+                    <option value="Unpaid">Unpaid</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Add Order to Sheet</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Pending Withdraw Requests Table -->
+        <section class="card" style="margin-top: 20px;">
           <div class="card-header">
-            <h3>Order & Payment History</h3>
-            <span class="muted">Updated after delivery confirmation</span>
+            <h3>Withdraw Requests (Approve & Mark Paid)</h3>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Req ID</th>
+                  <th>Reseller</th>
+                  <th>Method & Number</th>
+                  <th>Amount</th>
+                  <th>Date</th>
+                  <th>Status / Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminRequestsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- All Orders Management Table -->
+        <section class="card" style="margin-top: 20px;">
+          <div class="card-header">
+            <h3>Manage Orders & Delivery/Payment Status</h3>
           </div>
           <div class="table-responsive">
             <table>
               <thead>
                 <tr>
                   <th>Order ID</th>
-                  <th>Date</th>
+                  <th>Reseller ID</th>
                   <th>Product</th>
                   <th>Commission</th>
                   <th>Delivery</th>
-                  <th>Payment Status</th>
+                  <th>Payment</th>
+                  <th>Quick Update</th>
                 </tr>
               </thead>
-              <tbody id="ledgerBody"></tbody>
+              <tbody id="adminOrdersBody"></tbody>
             </table>
           </div>
-        </div>
-
-        <!-- Withdraw Request Form -->
-        <div class="card">
-          <div class="card-header">
-            <h3>Request Payment Withdraw</h3>
-            <span class="muted">Minimum withdraw: ৳200</span>
-          </div>
-          <form id="withdrawForm" class="stack-form">
-            <div class="form-group">
-              <label for="paymentMethod">Payment Method</label>
-              <select id="paymentMethod" required>
-                <option value="bKash">bKash (Personal)</option>
-                <option value="Nagad">Nagad (Personal)</option>
-                <option value="Rocket">Rocket (Personal)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="accountNumber">Account Number</label>
-              <input
-                type="tel"
-                id="accountNumber"
-                placeholder="01XXXXXXXXX"
-                pattern="01[3-9][0-9]{8}"
-                required
-              />
-            </div>
-
-            <div class="form-group">
-              <label for="withdrawAmount">Withdraw Amount (BDT)</label>
-              <input
-                type="number"
-                id="withdrawAmount"
-                min="200"
-                placeholder="Enter amount (min 200)"
-                required
-              />
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full">
-              Submit Withdraw Request
-            </button>
-          </form>
-
-          <div id="withdrawFeedback" class="alert hidden"></div>
-
-          <!-- Submitted Requests History -->
-          <div class="recent-requests">
-            <h4>Recent Withdraw Requests</h4>
-            <ul id="requestList" class="request-list">
-              <li class="muted">No requests submitted in this session.</li>
-            </ul>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
-
-    <!-- Payment Rules Footer Card -->
-    <section class="card rules-card">
-      <h3>Payment & Return Policy for Resellers</h3>
-      <ul>
-        <li><strong>Commission Release:</strong> Commission becomes available only after the customer receives and pays for the parcel (<code>Delivered</code> status).</li>
-        <li><strong>Returned / Cancelled Orders:</strong> No commission is added for returned or cancelled orders.</li>
-        <li><strong>Payout Days:</strong> Requests submitted before 10:00 PM on Tuesday or Friday are disbursed on Wednesday and Saturday respectively.</li>
-        <li><strong>Support:</strong> For any discrepancy, message in the official Reseller Messenger Group or contact <strong>01600-445389</strong>.</li>
-      </ul>
-    </section>
   </main>
 
   <footer class="footer">
     <div class="container">
-      <p>© 2026 S.R. PRIME MART • Reseller Payment Portal • Contact: srprimemart2026@gmail.com</p>
+      <p>© 2026 S.R. PRIME MART • Reseller Payment System • Contact: 01600-445389</p>
     </div>
   </footer>
 
