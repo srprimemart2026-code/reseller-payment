@@ -1,8 +1,9 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzXcB8kc5zFDr7Iuwj_FM6XV-ZWWP0haB9ihNHlRSJPaPHSiY5eqdI7v3843YSwCQbB/exec";
+const ADMIN_PASSCODE = "461381Shirin";
 
 let currentReseller = null;
 let currentAvailableBalance = 0;
-let adminPin = sessionStorage.getItem("sr_admin_pin") || "";
+let isAdminUnlocked = sessionStorage.getItem("sr_admin_auth") === "true";
 
 // Toggle Reseller & Admin Views
 const resellerView = document.getElementById("resellerView");
@@ -14,12 +15,12 @@ toggleAdminBtn.addEventListener("click", () => {
   if (isAdminVisible) {
     adminView.classList.add("hidden");
     resellerView.classList.remove("hidden");
-    toggleAdminBtn.textContent = "Admin Panel";
+    toggleAdminBtn.textContent = "Admin";
   } else {
     resellerView.classList.add("hidden");
     adminView.classList.remove("hidden");
-    toggleAdminBtn.textContent = "Back to Reseller Portal";
-    if (adminPin) {
+    toggleAdminBtn.textContent = "Reseller";
+    if (isAdminUnlocked) {
       loadAdminDashboard();
     }
   }
@@ -48,7 +49,7 @@ document.getElementById("lookupForm").addEventListener("submit", async (e) => {
       renderResellerDashboard(data.reseller, data.orders, data.requests);
     }
   } catch (err) {
-    showAlert(msgEl, "Connection error. Please check your internet or Script permissions.", "error");
+    showAlert(msgEl, "Connection error. Please try again.", "error");
   } finally {
     btn.disabled = false;
     btn.textContent = "Check Balance";
@@ -100,7 +101,6 @@ function renderResellerDashboard(reseller, orders, requests) {
   document.getElementById("totalPaid").textContent = `৳${totalPaid}`;
   document.getElementById("availableBalance").textContent = `৳${available}`;
 
-  // Render Requests
   const reqList = document.getElementById("requestList");
   reqList.innerHTML = requests.length
     ? ""
@@ -116,7 +116,7 @@ function renderResellerDashboard(reseller, orders, requests) {
   });
 }
 
-// Submit Withdraw Request to Google Sheet
+// Submit Withdraw Request
 document.getElementById("withdrawForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentReseller) return;
@@ -128,11 +128,11 @@ document.getElementById("withdrawForm").addEventListener("submit", async (e) => 
   const btn = document.getElementById("withdrawSubmitBtn");
 
   if (amount < 200) {
-    showAlert(feedback, "Minimum withdraw is ৳200.", "error");
+    showAlert(feedback, "Minimum withdraw amount is ৳200.", "error");
     return;
   }
   if (amount > currentAvailableBalance) {
-    showAlert(feedback, `Max available balance is ৳${currentAvailableBalance}.`, "error");
+    showAlert(feedback, `Available balance is ৳${currentAvailableBalance}.`, "error");
     return;
   }
 
@@ -154,7 +154,7 @@ document.getElementById("withdrawForm").addEventListener("submit", async (e) => 
     const result = await res.json();
 
     if (result.success) {
-      showAlert(feedback, `Request (${result.requestId}) saved to sheet!`, "success");
+      showAlert(feedback, `Withdraw request (${result.requestId}) submitted!`, "success");
       document.getElementById("withdrawAmount").value = "";
       document.getElementById("lookupForm").dispatchEvent(new Event("submit"));
     }
@@ -169,15 +169,26 @@ document.getElementById("withdrawForm").addEventListener("submit", async (e) => 
 // ==================== ADMIN PANEL ====================
 document.getElementById("adminLoginForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  adminPin = document.getElementById("adminPinInput").value.trim();
+  const enteredPass = document.getElementById("adminPinInput").value;
+  const loginMsg = document.getElementById("adminLoginMsg");
+
+  if (enteredPass !== ADMIN_PASSCODE) {
+    showAlert(loginMsg, "Incorrect admin password.", "error");
+    return;
+  }
+
+  isAdminUnlocked = true;
+  sessionStorage.setItem("sr_admin_auth", "true");
+  loginMsg.classList.add("hidden");
+  document.getElementById("adminPinInput").value = "";
   loadAdminDashboard();
 });
 
 document.getElementById("refreshAdminBtn").addEventListener("click", loadAdminDashboard);
 
 document.getElementById("logoutAdminBtn").addEventListener("click", () => {
-  adminPin = "";
-  sessionStorage.removeItem("sr_admin_pin");
+  isAdminUnlocked = false;
+  sessionStorage.removeItem("sr_admin_auth");
   document.getElementById("adminDashboard").classList.add("hidden");
   document.getElementById("adminLoginCard").classList.remove("hidden");
 });
@@ -185,27 +196,23 @@ document.getElementById("logoutAdminBtn").addEventListener("click", () => {
 async function loadAdminDashboard() {
   const loginMsg = document.getElementById("adminLoginMsg");
   try {
-    const res = await fetch(`${SCRIPT_URL}?action=getAdminData&pin=${encodeURIComponent(adminPin)}`);
+    const res = await fetch(`${SCRIPT_URL}?action=getAdminData&pin=${encodeURIComponent(ADMIN_PASSCODE)}`);
     const data = await res.json();
 
     if (!data.success) {
-      showAlert(loginMsg, data.message || "Wrong PIN", "error");
+      showAlert(loginMsg, data.message || "Update Apps Script PIN to 461381Shirin.", "error");
       return;
     }
 
-    sessionStorage.setItem("sr_admin_pin", adminPin);
-    loginMsg.classList.add("hidden");
     document.getElementById("adminLoginCard").classList.add("hidden");
     document.getElementById("adminDashboard").classList.remove("hidden");
-
     renderAdminTables(data.orders, data.requests);
   } catch (err) {
-    showAlert(loginMsg, "Error connecting to Google Sheets.", "error");
+    showAlert(loginMsg, "Error loading admin data.", "error");
   }
 }
 
 function renderAdminTables(orders, requests) {
-  // 1. Withdraw Requests Table
   const reqBody = document.getElementById("adminRequestsBody");
   reqBody.innerHTML = "";
   requests.slice().reverse().forEach((req) => {
@@ -214,9 +221,8 @@ function renderAdminTables(orders, requests) {
     tr.innerHTML = `
       <td><strong>${req.requestId}</strong></td>
       <td>${req.resellerName} (${req.resellerId})</td>
-      <td>${req.method} - <strong>${req.account}</strong></td>
+      <td>${req.method}: <strong>${req.account}</strong></td>
       <td><strong>৳${req.amount}</strong></td>
-      <td>${String(req.date).split("T")[0]}</td>
       <td>
         ${
           isPending
@@ -228,7 +234,6 @@ function renderAdminTables(orders, requests) {
     reqBody.appendChild(tr);
   });
 
-  // 2. Orders Management Table
   const ordBody = document.getElementById("adminOrdersBody");
   ordBody.innerHTML = "";
   orders.slice().reverse().forEach((o) => {
@@ -236,13 +241,11 @@ function renderAdminTables(orders, requests) {
     tr.innerHTML = `
       <td><strong>${o.orderId}</strong></td>
       <td>${o.resellerId}</td>
-      <td>${o.product}</td>
       <td>৳${o.commission}</td>
-      <td>${o.deliveryStatus}</td>
-      <td>${o.paymentStatus}</td>
+      <td>${o.deliveryStatus} / ${o.paymentStatus}</td>
       <td>
         <button class="btn btn-primary btn-sm" onclick="markOrderDeliveredPaid('${o.orderId}')">
-          Delivered & Paid
+          Paid
         </button>
       </td>
     `;
@@ -250,26 +253,24 @@ function renderAdminTables(orders, requests) {
   });
 }
 
-// Add New Reseller
 document.getElementById("addResellerForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
     action: "addReseller",
-    pin: adminPin,
+    pin: ADMIN_PASSCODE,
     id: document.getElementById("newResellerId").value,
     name: document.getElementById("newResellerName").value,
     phone: document.getElementById("newResellerPhone").value
   };
-  await sendAdminPost(payload, "New reseller saved!");
+  await sendAdminPost(payload, "Reseller saved!");
   e.target.reset();
 });
 
-// Add New Order
 document.getElementById("addOrderForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
     action: "addOrder",
-    pin: adminPin,
+    pin: ADMIN_PASSCODE,
     orderId: document.getElementById("newOrderId").value,
     resellerId: document.getElementById("orderResellerId").value,
     date: new Date().toISOString().split("T")[0],
@@ -278,27 +279,25 @@ document.getElementById("addOrderForm").addEventListener("submit", async (e) => 
     deliveryStatus: document.getElementById("newDeliveryStatus").value,
     paymentStatus: document.getElementById("newPaymentStatus").value
   };
-  await sendAdminPost(payload, "Order added to Google Sheet!");
+  await sendAdminPost(payload, "Order saved!");
   e.target.reset();
 });
 
-// Approve Withdraw Request
 window.approveWithdraw = async function (requestId) {
-  const trxId = prompt("Enter bKash/Nagad Transaction ID (last 4 digits or full):");
+  const trxId = prompt("Enter Trx ID:");
   if (!trxId) return;
   await sendAdminPost(
-    { action: "approveRequest", pin: adminPin, requestId, trxId },
-    `Request ${requestId} marked as Paid!`
+    { action: "approveRequest", pin: ADMIN_PASSCODE, requestId, trxId },
+    `Request ${requestId} marked Paid!`
   );
 };
 
-// Quick Mark Order Delivered & Paid
 window.markOrderDeliveredPaid = async function (orderId) {
-  const trx = prompt("Enter Trx ID for payment (or leave 'Done'):") || "Done";
+  const trx = prompt("Enter Trx ID (or 'Done'):") || "Done";
   await sendAdminPost(
     {
       action: "updateOrderStatus",
-      pin: adminPin,
+      pin: ADMIN_PASSCODE,
       orderId,
       deliveryStatus: "Delivered",
       paymentStatus: `Paid (Trx: ${trx})`
@@ -319,10 +318,10 @@ async function sendAdminPost(payload, successMsg) {
       showAlert(statusEl, successMsg, "success");
       loadAdminDashboard();
     } else {
-      showAlert(statusEl, data.message || "Action failed", "error");
+      showAlert(statusEl, data.message || "Failed", "error");
     }
   } catch (err) {
-    showAlert(statusEl, "Network error while saving.", "error");
+    showAlert(statusEl, "Network error.", "error");
   }
 }
 
