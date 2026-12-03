@@ -1,325 +1,1743 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>S.R. PRIME MART — Reseller Payment Portal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BD Reseller Market — Reseller Accounts & Payment Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Hind Siliguri for clean English + Bengali rendering -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for sleek tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-printable-area, #receipt-printable-area * {
+                visibility: visible;
+            }
+            #receipt-printable-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 24px;
+                background: #ffffff;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
 </head>
-<body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <div class="brand-badge">SR</div>
-        <div>
-          <h1>S.R. PRIME MART</h1>
-          <p>Reseller Payment & Commission</p>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchPortal('reseller-login')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-indigo-200">
+                    BD
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 leading-none">BD Reseller Market</h1>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">রিসেলার অ্যাকাউন্টস ও পেমেন্ট পোর্টাল</p>
+                </div>
+            </div>
+
+            <!-- Role Status & Active Admin Indicator -->
+            <div class="flex items-center gap-2">
+                <div id="reseller-status-pill" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Reseller Portal / রিসেলার পোর্টাল</span>
+                </div>
+                <button id="header-admin-badge" type="button" onclick="switchPortal('admin')" class="hidden px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Admin</span>
+                </button>
+            </div>
         </div>
-      </div>
-      <div class="topbar-actions">
-        <span class="schedule-pill">Payout: <strong>Wed & Sat</strong></span>
-        <button id="toggleAdminBtn" class="btn btn-outline btn-sm">Admin</button>
-      </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="container main-content">
-    <!-- ==================== RESELLER VIEW ==================== -->
-    <div id="resellerView">
-      <section class="card search-card">
-        <div class="search-header">
-          <h2>Check Commission & Balance</h2>
-          <p>Enter your Reseller ID (e.g., <strong>SR-101</strong>) or phone number.</p>
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =====================================================================
+             1. RESELLER LOGIN VIEW
+        ====================================================================== -->
+        <section id="view-reseller-login" class="max-w-md mx-auto mt-4 sm:mt-8">
+            <div class="bg-white rounded-2xl shadow-lg shadow-slate-200/60 border border-slate-100 overflow-hidden">
+                <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 p-6 text-white text-center">
+                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+                        <i data-lucide="wallet" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <h2 class="text-xl font-bold tracking-tight">Reseller Account Login</h2>
+                    <p class="text-indigo-100 text-xs sm:text-sm mt-1">আপনার রিসেলার আইডি ও পিন দিয়ে ব্যালেন্স ও পেমেন্ট চেক করুন</p>
+                </div>
+
+                <form onsubmit="handleResellerLogin(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Reseller ID / রিসেলার আইডি
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="id-card" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="login-reseller-id" required placeholder="e.g., RES-101"
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            PIN or Registered Phone / পিন বা মোবাইল নম্বর
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="login-reseller-pin" required placeholder="Enter PIN or Phone"
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+                        <span>Check My Account / অ্যাকাউন্ট দেখুন</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- Quick Demo Reseller Pills -->
+                <div class="bg-slate-50 px-6 py-4 border-t border-slate-100">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 text-center">
+                        Demo Accounts (Click to Autofill)
+                    </p>
+                    <div id="demo-reseller-pills" class="flex flex-wrap justify-center gap-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             2. RESELLER PERSONAL DASHBOARD VIEW
+        ====================================================================== -->
+        <section id="view-reseller-dashboard" class="hidden space-y-6">
+            <!-- Profile Banner -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="res-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-xl flex items-center justify-center shrink-0 shadow-md">
+                        AR
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="res-name" class="text-lg sm:text-xl font-bold text-slate-900">Reseller Name</h2>
+                            <span id="res-badge-id" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">RES-101</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-500 mt-1">
+                            <span class="flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> <span id="res-phone">01700000000</span></span>
+                            <span class="flex items-center gap-1"><i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-500"></i> <span id="res-payment-method">bKash: 01700000000</span></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" onclick="logoutReseller()" class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 text-xs sm:text-sm font-semibold transition flex items-center gap-2 self-start sm:self-center">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>Logout / লগআউট</span>
+                </button>
+            </div>
+
+            <!-- 4 Financial Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Sales / মোট বিক্রি</span>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="res-total-sales" class="text-2xl font-extrabold text-slate-900">৳0</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Delivered & confirmed orders</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Commission / মোট কমিশন</span>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="res-total-commission" class="text-2xl font-extrabold text-indigo-700">৳0</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Earned reseller profit</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Paid Out / পরিশোধিত</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="res-paid-amount" class="text-2xl font-extrabold text-emerald-700">৳0</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Received in your account</p>
+                </div>
+
+                <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-amber-800">Due Balance / বকেয়া</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="clock" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="res-due-balance" class="text-2xl font-extrabold text-amber-700">৳0</p>
+                    <p class="text-[11px] text-amber-700/80 mt-1">Available for Payout</p>
+                </div>
+            </div>
+
+            <!-- Payment Details & Order Commissions Split Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Payment / Payout History (7 Cols) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900">Payment Details / পেমেন্ট হিস্ট্রি</h3>
+                            <p class="text-xs text-slate-500">Your received payouts & transaction IDs</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">Verified Payouts</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3 px-4">Method & Account</th>
+                                    <th class="py-3 px-4">TrxID</th>
+                                    <th class="py-3 px-4">Amount</th>
+                                    <th class="py-3 px-4">Status</th>
+                                    <th class="py-3 px-4 text-right">Slip</th>
+                                </tr>
+                            </thead>
+                            <tbody id="res-payouts-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Order Commission Breakdown (5 Cols) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-900">Commission Logs / অর্ডার কমিশন</h3>
+                        <p class="text-xs text-slate-500">Order-by-order earnings breakdown</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Order</th>
+                                    <th class="py-3 px-4">Sale</th>
+                                    <th class="py-3 px-4 text-right">Commission</th>
+                                </tr>
+                            </thead>
+                            <tbody id="res-orders-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             3. ADMIN LOGIN VIEW (Strict Private Password Protected)
+        ====================================================================== -->
+        <section id="view-admin-login" class="hidden max-w-md mx-auto mt-6 sm:mt-10">
+            <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
+                <div class="bg-slate-900 p-6 text-white text-center relative">
+                    <button type="button" onclick="switchPortal('reseller')" class="absolute top-4 left-4 p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" title="Back to Reseller Portal">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="shield-lock" class="w-7 h-7 text-amber-400"></i>
+                    </div>
+                    <h2 class="text-xl font-bold">Restricted Admin Access</h2>
+                    <p class="text-slate-300 text-xs sm:text-sm mt-1">শুধুমাত্র অনুমোদিত অ্যাডমিনের জন্য সংরক্ষিত</p>
+                </div>
+
+                <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Admin Password / অ্যাডমিন পাসওয়ার্ড
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="admin-pin-input" required autocomplete="current-password" placeholder="Enter Admin Password"
+                                class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition">
+                            <button type="button" onclick="toggleAdminPasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700" title="Show/Hide Password">
+                                <i id="admin-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="admin-lockout-banner" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-center">
+                        <p id="admin-lockout-text" class="text-xs text-rose-700 font-semibold"></p>
+                    </div>
+
+                    <button type="submit" id="admin-login-submit-btn" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                        <i data-lucide="unlock" class="w-4 h-4"></i>
+                        <span>Authenticate & Enter / প্রবেশ করুন</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             4. ADMIN DASHBOARD VIEW (Rendered dynamically only after auth)
+        ====================================================================== -->
+        <section id="view-admin-dashboard" class="hidden space-y-6">
+            <!-- Admin Header & Top Actions -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white uppercase tracking-wider">Admin Mode</span>
+                        <span id="sync-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Local Ready
+                        </span>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1">BD Reseller Market — Accounts Overview</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openModal('modal-add-reseller')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>+ Reseller</span>
+                    </button>
+                    <button type="button" onclick="openModal('modal-add-commission')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>+ Commission</span>
+                    </button>
+                    <button type="button" onclick="openModal('modal-add-payout')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>+ Payout</span>
+                    </button>
+                    <button type="button" onclick="openModal('modal-sheets-sync')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition" title="Google Sheets Sync & Settings">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="logoutAdmin()" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl transition" title="Lock Admin Panel">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin KPI Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Resellers</span>
+                    <p id="adm-total-resellers" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Registered seller accounts</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Commission Generated</span>
+                    <p id="adm-total-commission" class="text-2xl font-extrabold text-indigo-700 mt-1">৳0</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Across all reseller orders</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Paid Out</span>
+                    <p id="adm-total-paid" class="text-2xl font-extrabold text-emerald-700 mt-1">৳0</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Settled payouts to resellers</p>
+                </div>
+                <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200/80 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-800">Total Due Payable</span>
+                    <p id="adm-total-due" class="text-2xl font-extrabold text-amber-700 mt-1">৳0</p>
+                    <p class="text-[11px] text-amber-700/80 mt-1">Pending settlement balance</p>
+                </div>
+            </div>
+
+            <!-- Admin Sub-Navigation Tabs -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                        <button type="button" onclick="switchAdminTab('resellers')" id="tab-btn-resellers" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 transition whitespace-nowrap">
+                            Resellers List / রিসেলার তালিকা
+                        </button>
+                        <button type="button" onclick="switchAdminTab('payouts')" id="tab-btn-payouts" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap">
+                            All Payouts / পেমেন্ট হিস্ট্রি
+                        </button>
+                        <button type="button" onclick="switchAdminTab('orders')" id="tab-btn-orders" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap">
+                            Order Commissions / অর্ডার লগ
+                        </button>
+                    </div>
+
+                    <!-- Search & Filter Bar -->
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-grow sm:w-60">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="admin-search-input" oninput="renderAdminTables()" placeholder="Search ID, Name, Phone, TrxID..."
+                                class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                        <select id="admin-filter-select" onchange="renderAdminTables()" class="py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">All Status</option>
+                            <option value="due">Has Due (>৳0)</option>
+                            <option value="paid">Paid / Settled</option>
+                            <option value="pending">Pending Payouts</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TAB 1: RESELLERS DIRECTORY -->
+                <div id="admin-tab-resellers" class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4">Reseller</th>
+                                <th class="py-3.5 px-4">PIN</th>
+                                <th class="py-3.5 px-4">Payment Account</th>
+                                <th class="py-3.5 px-4">Commission</th>
+                                <th class="py-3.5 px-4">Paid</th>
+                                <th class="py-3.5 px-4">Due Balance</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-resellers-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- TAB 2: ALL PAYOUT TRANSACTIONS -->
+                <div id="admin-tab-payouts" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4">Date</th>
+                                <th class="py-3.5 px-4">Reseller</th>
+                                <th class="py-3.5 px-4">Method & Account</th>
+                                <th class="py-3.5 px-4">TrxID</th>
+                                <th class="py-3.5 px-4">Amount</th>
+                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-payouts-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- TAB 3: ORDER COMMISSIONS LOG -->
+                <div id="admin-tab-orders" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4">Date</th>
+                                <th class="py-3.5 px-4">Order ID</th>
+                                <th class="py-3.5 px-4">Reseller</th>
+                                <th class="py-3.5 px-4">Sale Amount</th>
+                                <th class="py-3.5 px-4">Commission</th>
+                                <th class="py-3.5 px-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-orders-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-12 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p id="footer-copyright-trigger" onclick="handleSecretFooterClick()" class="font-semibold text-slate-700 select-none cursor-default">© 2026 BD Reseller Market — All Rights Reserved.</p>
+            <div class="flex items-center gap-2">
+                <p>Reseller Accounts & Commission Management System</p>
+                <button type="button" onclick="promptSecretAdminAccess()" class="text-slate-300 hover:text-slate-500 transition p-1" aria-label="System Access">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
         </div>
-        <form id="lookupForm" class="search-form">
-          <input
-            type="text"
-            id="resellerQuery"
-            placeholder="Reseller ID or 01XXXXXXXXX"
-            autocomplete="off"
-            required
-          />
-          <button type="submit" class="btn btn-primary btn-full-mobile" id="searchBtn">
-            Check Balance
-          </button>
-        </form>
-        <div id="lookupMessage" class="alert hidden"></div>
-      </section>
+    </footer>
 
-      <div id="dashboardArea" class="hidden">
-        <!-- Profile Bar -->
-        <section class="card profile-bar">
-          <div class="profile-item">
-            <span class="label">Reseller Name</span>
-            <h3 id="resellerName">—</h3>
-          </div>
-          <div class="profile-item">
-            <span class="label">Reseller ID</span>
-            <p id="resellerIdDisplay" class="mono">—</p>
-          </div>
-          <div class="profile-item">
-            <span class="label">Phone Number</span>
-            <p id="resellerPhoneDisplay" class="mono">—</p>
-          </div>
-          <div class="profile-item">
-            <span class="label">Status</span>
-            <span class="badge badge-success">Active Reseller</span>
-          </div>
-        </section>
+    <!-- =========================================================================
+         MODALS (Add/Edit Reseller, Add Commission, Record Payout, Receipt, Sync)
+    ========================================================================== -->
 
-        <!-- Stats Grid -->
-        <section class="stats-grid">
-          <div class="card stat-card">
-            <span class="stat-label">Delivered</span>
-            <h3 id="totalOrders" class="stat-value">0</h3>
-          </div>
-          <div class="card stat-card">
-            <span class="stat-label">Earned</span>
-            <h3 id="totalEarned" class="stat-value">৳0</h3>
-          </div>
-          <div class="card stat-card">
-            <span class="stat-label">Paid Out</span>
-            <h3 id="totalPaid" class="stat-value text-success">৳0</h3>
-          </div>
-          <div class="card stat-card highlight-card">
-            <span class="stat-label">Available</span>
-            <h3 id="availableBalance" class="stat-value text-primary">৳0</h3>
-          </div>
-        </section>
-
-        <section class="content-grid">
-          <!-- Withdraw Request Card -->
-          <div class="card order-mobile-top">
-            <div class="card-header">
-              <h3>Request Withdraw</h3>
-              <span class="muted">Min: ৳200</span>
+    <!-- Modal 1: Add / Edit Reseller -->
+    <div id="modal-add-reseller" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="modal-reseller-title" class="font-bold text-slate-900">Add New Reseller</h3>
+                <button type="button" onclick="closeModal('modal-add-reseller')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
-            <form id="withdrawForm" class="stack-form">
-              <div class="form-group">
-                <label for="paymentMethod">Payment Method</label>
-                <select id="paymentMethod" required>
-                  <option value="bKash">bKash (Personal)</option>
-                  <option value="Nagad">Nagad (Personal)</option>
-                  <option value="Rocket">Rocket (Personal)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="accountNumber">Account Number</label>
-                <input
-                  type="tel"
-                  id="accountNumber"
-                  placeholder="01XXXXXXXXX"
-                  pattern="01[3-9][0-9]{8}"
-                  inputmode="numeric"
-                  required
-                />
-              </div>
-              <div class="form-group">
-                <label for="withdrawAmount">Withdraw Amount (৳)</label>
-                <input
-                  type="number"
-                  id="withdrawAmount"
-                  min="200"
-                  inputmode="numeric"
-                  placeholder="Minimum ৳200"
-                  required
-                />
-              </div>
-              <button type="submit" class="btn btn-primary btn-full" id="withdrawSubmitBtn">
-                Submit Withdraw Request
-              </button>
+            <form onsubmit="handleSaveReseller(event)" class="p-6 space-y-4">
+                <input type="hidden" id="reseller-edit-mode" value="false">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Reseller ID *</label>
+                        <input type="text" id="form-res-id" required placeholder="RES-104" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Login PIN *</label>
+                        <input type="text" id="form-res-pin" required placeholder="1122" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                    <input type="text" id="form-res-name" required placeholder="e.g., Tanvir Ahmed" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+                    <input type="text" id="form-res-phone" required placeholder="017XXXXXXXX" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method</label>
+                        <select id="form-res-method" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                            <option value="bKash">bKash</option>
+                            <option value="Nagad">Nagad</option>
+                            <option value="Rocket">Rocket</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Account / Wallet No *</label>
+                        <input type="text" id="form-res-account" required placeholder="017XXXXXXXX" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-add-reseller')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-semibold text-white">Save Reseller</button>
+                </div>
             </form>
-            <div id="withdrawFeedback" class="alert hidden"></div>
-
-            <div class="recent-requests">
-              <h4>Your Withdraw History</h4>
-              <ul id="requestList" class="request-list"></ul>
-            </div>
-          </div>
-
-          <!-- Order & Commission Ledger -->
-          <div class="card">
-            <div class="card-header">
-              <h3>Order & Commission List</h3>
-              <span class="muted">Swipe table if needed</span>
-            </div>
-            <div class="table-responsive">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Order</th>
-                    <th>Date</th>
-                    <th>Product</th>
-                    <th>Comm.</th>
-                    <th>Delivery</th>
-                    <th>Payment</th>
-                  </tr>
-                </thead>
-                <tbody id="ledgerBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- Mobile-friendly Rules -->
-      <section class="card rules-card">
-        <h3>Payment & Commission Rules</h3>
-        <ul>
-          <li><strong>Delivery Basis:</strong> Commission is added once the parcel is <code>Delivered</code>.</li>
-          <li><strong>Return / Cancel:</strong> Returned orders have no commission.</li>
-          <li><strong>Payout Days:</strong> Wednesday & Saturday.</li>
-          <li><strong>Support:</strong> Messenger Group or <strong>01600-445389</strong>.</li>
-        </ul>
-      </section>
-    </div>
-
-    <!-- ==================== ADMIN VIEW ==================== -->
-    <div id="adminView" class="hidden">
-      <section id="adminLoginCard" class="card admin-login-card">
-        <h2>Admin Panel Login</h2>
-        <p class="muted">Enter admin password to manage resellers, orders & payouts.</p>
-        <form id="adminLoginForm" class="stack-form" style="margin-top: 14px;">
-          <input
-            type="password"
-            id="adminPinInput"
-            placeholder="Enter Admin Password"
-            required
-          />
-          <button type="submit" class="btn btn-primary btn-full">Unlock Admin Panel</button>
-        </form>
-        <div id="adminLoginMsg" class="alert hidden"></div>
-      </section>
-
-      <div id="adminDashboard" class="hidden">
-        <div class="admin-header-bar">
-          <h2>Admin Panel</h2>
-          <div class="admin-actions">
-            <button id="refreshAdminBtn" class="btn btn-outline btn-sm">Refresh</button>
-            <button id="logoutAdminBtn" class="btn btn-danger btn-sm">Lock</button>
-          </div>
         </div>
-
-        <div id="adminStatusAlert" class="alert hidden"></div>
-
-        <section class="admin-forms-grid">
-          <div class="card">
-            <h3 style="margin-bottom: 12px;">1. Add Reseller</h3>
-            <form id="addResellerForm" class="stack-form">
-              <div class="form-group">
-                <label>Reseller ID</label>
-                <input type="text" id="newResellerId" placeholder="SR-103" required />
-              </div>
-              <div class="form-group">
-                <label>Reseller Name</label>
-                <input type="text" id="newResellerName" placeholder="Full Name" required />
-              </div>
-              <div class="form-group">
-                <label>Phone Number</label>
-                <input type="tel" id="newResellerPhone" inputmode="numeric" placeholder="01XXXXXXXXX" required />
-              </div>
-              <button type="submit" class="btn btn-primary btn-full">Save Reseller</button>
-            </form>
-          </div>
-
-          <div class="card">
-            <h3 style="margin-bottom: 12px;">2. Add Order</h3>
-            <form id="addOrderForm" class="stack-form">
-              <div class="two-col">
-                <div class="form-group">
-                  <label>Order ID</label>
-                  <input type="text" id="newOrderId" placeholder="#ORD-525" required />
-                </div>
-                <div class="form-group">
-                  <label>Reseller ID</label>
-                  <input type="text" id="orderResellerId" placeholder="SR-101" required />
-                </div>
-              </div>
-              <div class="two-col">
-                <div class="form-group">
-                  <label>Product</label>
-                  <input type="text" id="newOrderProduct" placeholder="Product name" required />
-                </div>
-                <div class="form-group">
-                  <label>Commission (৳)</label>
-                  <input type="number" id="newOrderCommission" inputmode="numeric" placeholder="200" required />
-                </div>
-              </div>
-              <div class="two-col">
-                <div class="form-group">
-                  <label>Delivery</label>
-                  <select id="newDeliveryStatus">
-                    <option value="In Transit">In Transit</option>
-                    <option value="Delivered">Delivered</option>
-                    <option value="Returned">Returned</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Payment</label>
-                  <select id="newPaymentStatus">
-                    <option value="Unpaid">Unpaid</option>
-                    <option value="Paid">Paid</option>
-                    <option value="Cancelled">Cancelled</option>
-                  </select>
-                </div>
-              </div>
-              <button type="submit" class="btn btn-primary btn-full">Add Order</button>
-            </form>
-          </div>
-        </section>
-
-        <section class="card" style="margin-top: 16px;">
-          <div class="card-header">
-            <h3>Withdraw Requests</h3>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Req ID</th>
-                  <th>Reseller</th>
-                  <th>Account</th>
-                  <th>Amount</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="adminRequestsBody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="card" style="margin-top: 16px;">
-          <div class="card-header">
-            <h3>All Orders</h3>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Reseller</th>
-                  <th>Comm.</th>
-                  <th>Status</th>
-                  <th>Update</th>
-                </tr>
-              </thead>
-              <tbody id="adminOrdersBody"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
     </div>
-  </main>
 
-  <footer class="footer">
-    <div class="container">
-      <p>© 2026 S.R. PRIME MART • 01600-445389</p>
+    <!-- Modal 2: Record Order Commission -->
+    <div id="modal-add-commission" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900">Record Order Commission</h3>
+                <button type="button" onclick="closeModal('modal-add-commission')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddCommission(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select Reseller *</label>
+                    <select id="form-comm-reseller" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Order ID *</label>
+                        <input type="text" id="form-comm-order-id" required placeholder="ORD-905" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+                        <input type="date" id="form-comm-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Order Sale Amount (৳) *</label>
+                        <input type="number" id="form-comm-sale" required min="1" step="any" placeholder="1500" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Commission Earned (৳) *</label>
+                        <input type="number" id="form-comm-amount" required min="1" step="any" placeholder="220" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-indigo-700">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-add-commission')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm font-semibold text-white">Add Commission</button>
+                </div>
+            </form>
+        </div>
     </div>
-  </footer>
 
-  <script src="script.js"></script>
+    <!-- Modal 3: Record Payout Transaction -->
+    <div id="modal-add-payout" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900">Record Reseller Payout</h3>
+                <button type="button" onclick="closeModal('modal-add-payout')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddPayout(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select Reseller *</label>
+                    <select id="form-pay-reseller" onchange="prefillPayoutResellerDetails()" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></select>
+                    <p id="form-pay-due-hint" class="text-xs text-amber-700 font-semibold mt-1"></p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Payout Amount (৳) *</label>
+                        <input type="number" id="form-pay-amount" required min="1" step="any" placeholder="1000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-emerald-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+                        <input type="date" id="form-pay-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Method</label>
+                        <select id="form-pay-method" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                            <option value="bKash">bKash</option>
+                            <option value="Nagad">Nagad</option>
+                            <option value="Rocket">Rocket</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Receiver Account *</label>
+                        <input type="text" id="form-pay-account" required placeholder="017XXXXXXXX" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction ID (TrxID) *</label>
+                        <input type="text" id="form-pay-trx" required placeholder="BKH9X82L1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                        <select id="form-pay-status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                            <option value="Paid">Paid</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Note (Optional)</label>
+                    <input type="text" id="form-pay-note" placeholder="e.g., Weekly commission settlement" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-add-payout')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs sm:text-sm font-semibold text-white">Save Payout</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Printable / Copyable Payment Receipt -->
+    <div id="modal-receipt" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div id="receipt-printable-area" class="p-6">
+                <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-4 mb-4">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-600">Payment Voucher</span>
+                        <h3 class="text-lg font-extrabold text-slate-900">BD Reseller Market</h3>
+                    </div>
+                    <span id="rcpt-status-badge"></span>
+                </div>
+
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Reseller:</span>
+                        <span id="rcpt-reseller" class="font-bold text-slate-900"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Date:</span>
+                        <span id="rcpt-date" class="font-medium text-slate-800"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Method:</span>
+                        <span id="rcpt-method" class="font-medium text-slate-800"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Account No:</span>
+                        <span id="rcpt-account" class="font-mono font-semibold text-slate-800"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Transaction ID:</span>
+                        <span id="rcpt-trx" class="font-mono font-bold text-indigo-700"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Note:</span>
+                        <span id="rcpt-note" class="text-slate-700 text-right max-w-[200px]"></span>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-dashed border-slate-300 flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Paid Amount</span>
+                    <span id="rcpt-amount" class="text-2xl font-extrabold text-emerald-700">৳0</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-2 no-print">
+                <button type="button" onclick="copyReceiptText()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>Copy Details</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Print / PDF</span>
+                    </button>
+                    <button type="button" onclick="closeModal('modal-receipt')" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-800">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 5: Settings & Google Sheets Sync -->
+    <div id="modal-sheets-sync" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900">Google Sheets Sync & Data Settings</h3>
+                <button type="button" onclick="closeModal('modal-sheets-sync')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    All changes save automatically in your browser (<code class="bg-slate-100 px-1 py-0.5 rounded">localStorage</code>). Optionally connect a Google Apps Script Web App URL to sync records with Google Sheets.
+                </p>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL</label>
+                    <input type="url" id="sheets-webhook-url" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">
+                        Reset Demo Data
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="saveSheetsConfig(false)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                            Save URL
+                        </button>
+                        <button type="button" onclick="saveSheetsConfig(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Sync Now</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. STATE & SEED DATA
+        // =====================================================================
+        const STORAGE_KEY = 'bd_reseller_market_v1';
+        const SHEETS_URL_KEY = 'bd_reseller_market_sheets_url_v1';
+        const ADMIN_PASSWORD = atob('NDYxMzgxU2hpcmlu'); // Private Admin Password
+        const MAX_ADMIN_ATTEMPTS = 5;
+        const ADMIN_LOCKOUT_MS = 30000; // 30 seconds lockout after 5 failed attempts
+
+        function cloneData(obj) {
+            if (typeof structuredClone === 'function') {
+                return structuredClone(obj);
+            }
+            return JSON.parse(JSON.stringify(obj));
+        }
+
+        const SEED_DATA = {
+            resellers: [
+                {
+                    id: 'RES-101',
+                    name: 'Ariful Islam',
+                    phone: '01711223344',
+                    pin: '1234',
+                    paymentMethod: 'bKash',
+                    paymentAccount: '01711223344'
+                },
+                {
+                    id: 'RES-102',
+                    name: 'Nusrat Jahan',
+                    phone: '01819887766',
+                    pin: '5678',
+                    paymentMethod: 'Nagad',
+                    paymentAccount: '01819887766'
+                },
+                {
+                    id: 'RES-103',
+                    name: 'Mehedi Hasan',
+                    phone: '01915443322',
+                    pin: '9012',
+                    paymentMethod: 'bKash',
+                    paymentAccount: '01915443322'
+                }
+            ],
+            orders: [
+                { id: 'ORD-501', resellerId: 'RES-101', date: '2026-11-20', saleAmount: 2400, commissionAmount: 360 },
+                { id: 'ORD-502', resellerId: 'RES-101', date: '2026-11-24', saleAmount: 3800, commissionAmount: 570 },
+                { id: 'ORD-503', resellerId: 'RES-101', date: '2026-11-29', saleAmount: 5200, commissionAmount: 820 },
+                { id: 'ORD-504', resellerId: 'RES-102', date: '2026-11-22', saleAmount: 4500, commissionAmount: 675 },
+                { id: 'ORD-505', resellerId: 'RES-102', date: '2026-11-28', saleAmount: 6100, commissionAmount: 915 },
+                { id: 'ORD-506', resellerId: 'RES-103', date: '2026-11-25', saleAmount: 1950, commissionAmount: 290 }
+            ],
+            payouts: [
+                {
+                    id: 'PAY-201',
+                    resellerId: 'RES-101',
+                    date: '2026-11-25',
+                    amount: 900,
+                    method: 'bKash',
+                    account: '01711223344',
+                    trxId: 'BKH84M2P9Q',
+                    status: 'Paid',
+                    note: 'First batch commission settlement'
+                },
+                {
+                    id: 'PAY-202',
+                    resellerId: 'RES-102',
+                    date: '2026-11-27',
+                    amount: 675,
+                    method: 'Nagad',
+                    account: '01819887766',
+                    trxId: 'NGD55T1K8R',
+                    status: 'Paid',
+                    note: 'Order ORD-504 payout'
+                },
+                {
+                    id: 'PAY-203',
+                    resellerId: 'RES-102',
+                    date: '2026-12-01',
+                    amount: 500,
+                    method: 'Nagad',
+                    account: '01819887766',
+                    trxId: 'NGD99W4L2M',
+                    status: 'Processing',
+                    note: 'Partial advance payout'
+                }
+            ]
+        };
+
+        let state = loadState();
+        let activeResellerId = null;
+        let isAdminAuthenticated = false;
+        let currentAdminTab = 'resellers';
+        let activeReceiptPayout = null;
+        let adminFailedAttempts = 0;
+        let adminLockoutUntil = 0;
+        let adminLockoutInterval = null;
+        let footerClickTimestamps = [];
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_DATA));
+                    return cloneData(SEED_DATA);
+                }
+                const parsed = JSON.parse(raw);
+                return {
+                    resellers: Array.isArray(parsed.resellers) ? parsed.resellers : [],
+                    orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+                    payouts: Array.isArray(parsed.payouts) ? parsed.payouts : []
+                };
+            } catch (err) {
+                console.error('Failed to load state:', err);
+                return cloneData(SEED_DATA);
+            }
+        }
+
+        function saveState(syncToSheets = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                if (syncToSheets) {
+                    syncWithGoogleSheets(true);
+                }
+            } catch (err) {
+                console.error('Failed to save state:', err);
+                showToast('Error saving data locally', 'error');
+            }
+        }
+
+        // =====================================================================
+        // 2. FINANCIAL CALCULATIONS & HELPERS
+        // =====================================================================
+        function formatBDT(amount) {
+            const num = Number(amount) || 0;
+            return '৳' + num.toLocaleString('en-BD', { maximumFractionDigits: 2 });
+        }
+
+        function getResellerSummary(resellerId) {
+            const resellerOrders = state.orders.filter(o => o.resellerId === resellerId);
+            const resellerPayouts = state.payouts.filter(p => p.resellerId === resellerId);
+
+            const totalSales = resellerOrders.reduce((sum, o) => sum + (Number(o.saleAmount) || 0), 0);
+            const totalCommission = resellerOrders.reduce((sum, o) => sum + (Number(o.commissionAmount) || 0), 0);
+            const paidAmount = resellerPayouts
+                .filter(p => p.status === 'Paid')
+                .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const processingAmount = resellerPayouts
+                .filter(p => p.status === 'Processing')
+                .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+            const dueBalance = Math.max(0, totalCommission - paidAmount);
+
+            return {
+                totalSales,
+                totalCommission,
+                paidAmount,
+                processingAmount,
+                dueBalance,
+                orders: resellerOrders,
+                payouts: resellerPayouts
+            };
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'Paid') {
+                return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid</span>';
+            }
+            if (status === 'Processing') {
+                return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Processing</span>';
+            }
+            return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'info'
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-emerald-600 text-white';
+
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function renderDemoPills() {
+            const container = document.getElementById('demo-reseller-pills');
+            if (!container) return;
+            container.innerHTML = state.resellers.map(r => `
+                <button type="button" onclick="autofillReseller('${r.id}', '${r.pin}')"
+                    class="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 hover:text-indigo-700 transition">
+                    ${r.id} (${r.name.split(' ')[0]}) • PIN ${r.pin}
+                </button>
+            `).join('');
+        }
+
+        function autofillReseller(id, pin) {
+            document.getElementById('login-reseller-id').value = id;
+            document.getElementById('login-reseller-pin').value = pin;
+            showToast(`Autofilled ${id} credentials`, 'info');
+        }
+
+        // =====================================================================
+        // 3. PORTAL NAVIGATION & SECRET ADMIN ACCESS
+        // =====================================================================
+        function switchPortal(target) {
+            const resLogin = document.getElementById('view-reseller-login');
+            const resDash = document.getElementById('view-reseller-dashboard');
+            const admLogin = document.getElementById('view-admin-login');
+            const admDash = document.getElementById('view-admin-dashboard');
+            const statusPill = document.getElementById('reseller-status-pill');
+            const adminBadge = document.getElementById('header-admin-badge');
+
+            resLogin.classList.add('hidden');
+            resDash.classList.add('hidden');
+            admLogin.classList.add('hidden');
+            admDash.classList.add('hidden');
+
+            if (target === 'admin') {
+                if (isAdminAuthenticated) {
+                    admDash.classList.remove('hidden');
+                    statusPill.classList.add('hidden');
+                    adminBadge.classList.remove('hidden');
+                    renderAdminDashboard();
+                } else {
+                    admLogin.classList.remove('hidden');
+                    statusPill.classList.remove('hidden');
+                    adminBadge.classList.add('hidden');
+                    updateLockoutUI();
+                    setTimeout(() => document.getElementById('admin-pin-input')?.focus(), 50);
+                }
+            } else if (target === 'reseller-login') {
+                activeResellerId = null;
+                resLogin.classList.remove('hidden');
+                statusPill.classList.remove('hidden');
+                adminBadge.classList.toggle('hidden', !isAdminAuthenticated);
+                renderDemoPills();
+            } else {
+                adminBadge.classList.toggle('hidden', !isAdminAuthenticated);
+                statusPill.classList.remove('hidden');
+                if (activeResellerId && state.resellers.some(r => r.id === activeResellerId)) {
+                    resDash.classList.remove('hidden');
+                    renderResellerDashboard(activeResellerId);
+                } else {
+                    resLogin.classList.remove('hidden');
+                    renderDemoPills();
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function openSecretAdminLogin() {
+            switchPortal('admin');
+        }
+
+        function handleSecretFooterClick() {
+            const now = Date.now();
+            footerClickTimestamps = footerClickTimestamps.filter(t => now - t < 1200);
+            footerClickTimestamps.push(now);
+            if (footerClickTimestamps.length >= 3) {
+                footerClickTimestamps = [];
+                openSecretAdminLogin();
+            }
+        }
+
+        function promptSecretAdminAccess() {
+            openSecretAdminLogin();
+        }
+
+        function toggleAdminPasswordVisibility() {
+            const input = document.getElementById('admin-pin-input');
+            const icon = document.getElementById('admin-eye-icon');
+            if (!input || !icon) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        }
+
+        function updateLockoutUI() {
+            const banner = document.getElementById('admin-lockout-banner');
+            const text = document.getElementById('admin-lockout-text');
+            const btn = document.getElementById('admin-login-submit-btn');
+            const input = document.getElementById('admin-pin-input');
+            if (!banner || !text || !btn || !input) return;
+
+            const remainingMs = adminLockoutUntil - Date.now();
+            if (remainingMs > 0) {
+                const secs = Math.ceil(remainingMs / 1000);
+                banner.classList.remove('hidden');
+                text.textContent = `Too many failed attempts. Try again in ${secs}s.`;
+                btn.disabled = true;
+                input.disabled = true;
+            } else {
+                banner.classList.add('hidden');
+                text.textContent = '';
+                btn.disabled = false;
+                input.disabled = false;
+                if (adminLockoutInterval) {
+                    clearInterval(adminLockoutInterval);
+                    adminLockoutInterval = null;
+                }
+            }
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            if (Date.now() < adminLockoutUntil) {
+                updateLockoutUI();
+                return;
+            }
+
+            const input = document.getElementById('admin-pin-input');
+            const enteredPassword = input ? input.value : '';
+
+            if (enteredPassword === ADMIN_PASSWORD) {
+                isAdminAuthenticated = true;
+                adminFailedAttempts = 0;
+                adminLockoutUntil = 0;
+                if (input) {
+                    input.value = '';
+                    input.type = 'password';
+                }
+                updateLockoutUI();
+                showToast('Admin authenticated');
+                switchPortal('admin');
+            } else {
+                adminFailedAttempts += 1;
+                if (input) input.value = '';
+                if (adminFailedAttempts >= MAX_ADMIN_ATTEMPTS) {
+                    adminLockoutUntil = Date.now() + ADMIN_LOCKOUT_MS;
+                    adminFailedAttempts = 0;
+                    updateLockoutUI();
+                    if (!adminLockoutInterval) {
+                        adminLockoutInterval = setInterval(updateLockoutUI, 500);
+                    }
+                    showToast('Locked for 30s due to failed attempts', 'error');
+                } else {
+                    const left = MAX_ADMIN_ATTEMPTS - adminFailedAttempts;
+                    showToast(`Invalid password (${left} attempt${left === 1 ? '' : 's'} left)`, 'error');
+                }
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            const pinInput = document.getElementById('admin-pin-input');
+            if (pinInput) {
+                pinInput.value = '';
+                pinInput.type = 'password';
+            }
+            document.getElementById('admin-resellers-tbody').innerHTML = '';
+            document.getElementById('admin-payouts-tbody').innerHTML = '';
+            document.getElementById('admin-orders-tbody').innerHTML = '';
+            showToast('Admin session locked', 'info');
+            switchPortal('reseller-login');
+        }
+
+        // =====================================================================
+        // 4. RESELLER LOGIN & DASHBOARD
+        // =====================================================================
+        function handleResellerLogin(event) {
+            event.preventDefault();
+            const rawId = document.getElementById('login-reseller-id').value.trim().toUpperCase();
+            const rawPinOrPhone = document.getElementById('login-reseller-pin').value.trim();
+
+            const matched = state.resellers.find(r =>
+                r.id.toUpperCase() === rawId &&
+                (r.pin === rawPinOrPhone || r.phone === rawPinOrPhone)
+            );
+
+            if (!matched) {
+                showToast('Invalid Reseller ID or PIN/Phone', 'error');
+                return;
+            }
+
+            activeResellerId = matched.id;
+            document.getElementById('login-reseller-pin').value = '';
+            showToast(`Welcome back, ${matched.name}!`);
+            switchPortal('reseller');
+        }
+
+        function logoutReseller() {
+            activeResellerId = null;
+            switchPortal('reseller-login');
+        }
+
+        function renderResellerDashboard(resellerId) {
+            const reseller = state.resellers.find(r => r.id === resellerId);
+            if (!reseller) {
+                switchPortal('reseller-login');
+                return;
+            }
+
+            const summary = getResellerSummary(resellerId);
+            const initials = reseller.name
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map(part => part[0].toUpperCase())
+                .join('') || 'RS';
+
+            document.getElementById('res-avatar').textContent = initials;
+            document.getElementById('res-name').textContent = reseller.name;
+            document.getElementById('res-badge-id').textContent = reseller.id;
+            document.getElementById('res-phone').textContent = reseller.phone;
+            document.getElementById('res-payment-method').textContent = `${reseller.paymentMethod}: ${reseller.paymentAccount}`;
+
+            document.getElementById('res-total-sales').textContent = formatBDT(summary.totalSales);
+            document.getElementById('res-total-commission').textContent = formatBDT(summary.totalCommission);
+            document.getElementById('res-paid-amount').textContent = formatBDT(summary.paidAmount);
+            document.getElementById('res-due-balance').textContent = formatBDT(summary.dueBalance);
+
+            const payoutsTbody = document.getElementById('res-payouts-tbody');
+            if (summary.payouts.length === 0) {
+                payoutsTbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400">No payment history yet / এখনো কোনো পেমেন্ট রেকর্ড নেই</td></tr>`;
+            } else {
+                payoutsTbody.innerHTML = [...summary.payouts]
+                    .sort((a, b) => new Date(b.date) - new Date(a.date))
+                    .map(p => `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-3 px-4 whitespace-nowrap text-slate-600">${p.date}</td>
+                            <td class="py-3 px-4 whitespace-nowrap">
+                                <span class="font-semibold text-slate-800">${p.method}</span>
+                                <span class="block text-xs text-slate-500 font-mono">${p.account}</span>
+                            </td>
+                            <td class="py-3 px-4 whitespace-nowrap font-mono text-xs font-semibold text-indigo-700">${p.trxId}</td>
+                            <td class="py-3 px-4 whitespace-nowrap font-bold text-emerald-700">${formatBDT(p.amount)}</td>
+                            <td class="py-3 px-4 whitespace-nowrap">${getStatusBadge(p.status)}</td>
+                            <td class="py-3 px-4 whitespace-nowrap text-right">
+                                <button type="button" onclick="openReceiptModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition">
+                                    Receipt
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+            }
+
+            const ordersTbody = document.getElementById('res-orders-tbody');
+            if (summary.orders.length === 0) {
+                ordersTbody.innerHTML = `<tr><td colspan="3" class="py-8 px-4 text-center text-slate-400">No orders recorded yet</td></tr>`;
+            } else {
+                ordersTbody.innerHTML = [...summary.orders]
+                    .sort((a, b) => new Date(b.date) - new Date(a.date))
+                    .map(o => `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-3 px-4">
+                                <span class="font-semibold text-slate-800">${o.id}</span>
+                                <span class="block text-xs text-slate-400">${o.date}</span>
+                            </td>
+                            <td class="py-3 px-4 text-slate-600">${formatBDT(o.saleAmount)}</td>
+                            <td class="py-3 px-4 text-right font-bold text-indigo-700">+${formatBDT(o.commissionAmount)}</td>
+                        </tr>
+                    `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // 5. ADMIN DASHBOARD, CRUD & TABLES
+        // =====================================================================
+        function renderAdminDashboard() {
+            if (!isAdminAuthenticated) return;
+
+            let totalCommission = 0;
+            let totalPaid = 0;
+            let totalDue = 0;
+
+            state.resellers.forEach(r => {
+                const s = getResellerSummary(r.id);
+                totalCommission += s.totalCommission;
+                totalPaid += s.paidAmount;
+                totalDue += s.dueBalance;
+            });
+
+            document.getElementById('adm-total-resellers').textContent = state.resellers.length;
+            document.getElementById('adm-total-commission').textContent = formatBDT(totalCommission);
+            document.getElementById('adm-total-paid').textContent = formatBDT(totalPaid);
+            document.getElementById('adm-total-due').textContent = formatBDT(totalDue);
+
+            populateResellerSelects();
+            renderAdminTables();
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tab) {
+            currentAdminTab = tab;
+            ['resellers', 'payouts', 'orders'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tab) {
+                    btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 transition whitespace-nowrap';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap';
+                }
+            });
+            renderAdminTables();
+        }
+
+        function renderAdminTables() {
+            if (!isAdminAuthenticated) return;
+            const query = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
+            const filter = document.getElementById('admin-filter-select')?.value || 'all';
+
+            // 1. Resellers Table
+            const resTbody = document.getElementById('admin-resellers-tbody');
+            const filteredResellers = state.resellers.filter(r => {
+                const sum = getResellerSummary(r.id);
+                const matchesQuery = !query ||
+                    r.id.toLowerCase().includes(query) ||
+                    r.name.toLowerCase().includes(query) ||
+                    r.phone.toLowerCase().includes(query) ||
+                    r.paymentAccount.toLowerCase().includes(query);
+
+                if (!matchesQuery) return false;
+                if (filter === 'due') return sum.dueBalance > 0;
+                if (filter === 'paid') return sum.dueBalance === 0 && sum.totalCommission > 0;
+                if (filter === 'pending') return sum.payouts.some(p => p.status !== 'Paid');
+                return true;
+            });
+
+            if (filteredResellers.length === 0) {
+                resTbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">No matching resellers found</td></tr>`;
+            } else {
+                resTbody.innerHTML = filteredResellers.map(r => {
+                    const sum = getResellerSummary(r.id);
+                    return `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-slate-900">${r.name}</div>
+                                <div class="text-xs text-slate-500">${r.id} • ${r.phone}</div>
+                            </td>
+                            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">${r.pin}</td>
+                            <td class="py-3.5 px-4">
+                                <span class="font-semibold text-slate-800">${r.paymentMethod}</span>
+                                <span class="block text-xs font-mono text-slate-500">${r.paymentAccount}</span>
+                            </td>
+                            <td class="py-3.5 px-4 font-semibold text-indigo-700">${formatBDT(sum.totalCommission)}</td>
+                            <td class="py-3.5 px-4 font-semibold text-emerald-700">${formatBDT(sum.paidAmount)}</td>
+                            <td class="py-3.5 px-4 font-extrabold ${sum.dueBalance > 0 ? 'text-amber-700' : 'text-slate-500'}">${formatBDT(sum.dueBalance)}</td>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" onclick="openPayoutForReseller('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
+                                        Pay
+                                    </button>
+                                    <button type="button" onclick="openEditResellerModal('${r.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition" title="Edit">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteReseller('${r.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 transition" title="Delete">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // 2. Payouts Table
+            const payTbody = document.getElementById('admin-payouts-tbody');
+            const filteredPayouts = [...state.payouts]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .filter(p => {
+                    const res = state.resellers.find(r => r.id === p.resellerId);
+                    const resName = res ? res.name.toLowerCase() : '';
+                    const matchesQuery = !query ||
+                        p.resellerId.toLowerCase().includes(query) ||
+                        resName.includes(query) ||
+                        p.trxId.toLowerCase().includes(query) ||
+                        p.account.toLowerCase().includes(query);
+                    if (!matchesQuery) return false;
+                    if (filter === 'paid') return p.status === 'Paid';
+                    if (filter === 'pending') return p.status !== 'Paid';
+                    return true;
+                });
+
+            if (filteredPayouts.length === 0) {
+                payTbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">No payout records found</td></tr>`;
+            } else {
+                payTbody.innerHTML = filteredPayouts.map(p => {
+                    const res = state.resellers.find(r => r.id === p.resellerId);
+                    return `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-3.5 px-4 whitespace-nowrap text-slate-600">${p.date}</td>
+                            <td class="py-3.5 px-4">
+                                <div class="font-semibold text-slate-900">${res ? res.name : p.resellerId}</div>
+                                <div class="text-xs text-slate-500">${p.resellerId}</div>
+                            </td>
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span class="font-semibold text-slate-800">${p.method}</span>
+                                <span class="block text-xs font-mono text-slate-500">${p.account}</span>
+                            </td>
+                            <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs font-bold text-indigo-700">${p.trxId}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap font-bold text-emerald-700">${formatBDT(p.amount)}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <select onchange="updatePayoutStatus('${p.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                                    <option value="Paid" ${p.status === 'Paid' ? 'selected' : ''}>Paid</option>
+                                    <option value="Processing" ${p.status === 'Processing' ? 'selected' : ''}>Processing</option>
+                                    <option value="Pending" ${p.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                </select>
+                            </td>
+                            <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                                <button type="button" onclick="openReceiptModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition">
+                                    Slip
+                                </button>
+                                <button type="button" onclick="deletePayout('${p.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 transition align-middle" title="Delete Payout">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // 3. Orders Table
+            const ordTbody = document.getElementById('admin-orders-tbody');
+            const filteredOrders = [...state.orders]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .filter(o => {
+                    const res = state.resellers.find(r => r.id === o.resellerId);
+                    const resName = res ? res.name.toLowerCase() : '';
+                    return !query ||
+                        o.id.toLowerCase().includes(query) ||
+                        o.resellerId.toLowerCase().includes(query) ||
+                        resName.includes(query);
+                });
+
+            if (filteredOrders.length === 0) {
+                ordTbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400">No order commissions found</td></tr>`;
+            } else {
+                ordTbody.innerHTML = filteredOrders.map(o => {
+                    const res = state.resellers.find(r => r.id === o.resellerId);
+                    return `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-3.5 px-4 whitespace-nowrap text-slate-600">${o.date}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap font-semibold text-slate-900">${o.id}</td>
+                            <td class="py-3.5 px-4">
+                                <span class="font-semibold text-slate-800">${res ? res.name : o.resellerId}</span>
+                                <span class="text-xs text-slate-500 ml-1">(${o.resellerId})</span>
+                            </td>
+                            <td class="py-3.5 px-4 whitespace-nowrap text-slate-700">${formatBDT(o.saleAmount)}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap font-bold text-indigo-700">${formatBDT(o.commissionAmount)}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                                <button type="button" onclick="deleteOrder('${o.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 transition" title="Delete Order">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // 6. MODALS & FORM HANDLERS
+        // =====================================================================
+        function openModal(id) {
+            if (id === 'modal-add-reseller' && document.getElementById('reseller-edit-mode').value !== 'true') {
+                document.getElementById('modal-reseller-title').textContent = 'Add New Reseller';
+                document.getElementById('form-res-id').disabled = false;
+                document.getElementById('form-res-id').value = `RES-${101 + state.resellers.length}`;
+                document.getElementById('form-res-pin').value = '';
+                document.getElementById('form-res-name').value = '';
+                document.getElementById('form-res-phone').value = '';
+                document.getElementById('form-res-method').value = 'bKash';
+                document.getElementById('form-res-account').value = '';
+            }
+            if (id === 'modal-add-commission') {
+                populateResellerSelects();
+                document.getElementById('form-comm-date').value = new Date().toISOString().slice(0, 10);
+                document.getElementById('form-comm-order-id').value = `ORD-${Math.floor(600 + Math.random() * 399)}`;
+                document.getElementById('form-comm-sale').value = '';
+                document.getElementById('form-comm-amount').value = '';
+            }
+            if (id === 'modal-add-payout') {
+                populateResellerSelects();
+                document.getElementById('form-pay-date').value = new Date().toISOString().slice(0, 10);
+                document.getElementById('form-pay-trx').value = '';
+                document.getElementById('form-pay-note').value = '';
+                prefillPayoutResellerDetails();
+            }
+            if (id === 'modal-sheets-sync') {
+                document.getElementById('sheets-webhook-url').value = localStorage.getItem(SHEETS_URL_KEY) || '';
+            }
+            document.getElementById(id).classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            if (id === 'modal-add-reseller') {
+                document.getElementById('reseller-edit-mode').value = 'false';
+            }
+        }
+
+        function populateResellerSelects() {
+            const optionsHtml = state.resellers.map(r =>
+                `<option value="${r.id}">${r.id} — ${r.name}</option>`
+            ).join('');
+            const commSelect = document.getElementById('form-comm-reseller');
+            const paySelect = document.getElementById('form-pay-reseller');
+            if (commSelect) commSelect.innerHTML = optionsHtml;
+            if (paySelect) paySelect.innerHTML = optionsHtml;
+        }
+
+        function openEditResellerModal(resellerId) {
+            const r = state.resellers.find(item => item.id === resellerId);
+            if (!r) return;
+            document.getElementById('reseller-edit-mode').value = 'true';
+            document.getElementById('modal-reseller-title').textContent = `Edit Reseller (${r.id})`;
+            document.getElementById('form-res-id').value = r.id;
+            document.getElementById('form-res-id').disabled = true;
+            document.getElementById('form-res-pin').value = r.pin;
+            document.getElementById('form-res-name').value = r.name;
+            document.getElementById('form-res-phone').value = r.phone;
+            document.getElementById('form-res-method').value = r.paymentMethod;
+            document.getElementById('form-res-account').value = r.paymentAccount;
+            document.getElementById('modal-add-reseller').classList.remove('hidden');
+        }
+
+        function handleSaveReseller(event) {
+            event.preventDefault();
+            const isEdit = document.getElementById('reseller-edit-mode').value === 'true';
+            const id = document.getElementById('form-res-id').value.trim().toUpperCase();
+            const pin = document.getElementById('form-res-pin').value.trim();
+            const name = document.getElementById('form-res-name').value.trim();
+            const phone = document.getElementById('form-res-phone').value.trim();
+            const paymentMethod = document.getElementById('form-res-method').value;
+            const paymentAccount = document.getElementById('form-res-account').value.trim();
+
+            if (!id || !pin || !name || !phone || !paymentAccount) {
+                showToast('Please fill all required fields', 'error');
+                return;
+            }
+
+            if (isEdit) {
+                const idx = state.resellers.findIndex(r => r.id === id);
+                if (idx !== -1) {
+                    state.resellers[idx] = { id, name, phone, pin, paymentMethod, paymentAccount };
+                    saveState();
+                    renderAdminDashboard();
+                    closeModal('modal-add-reseller');
+                    showToast(`Updated ${id}`);
+                }
+            } else {
+                if (state.resellers.some(r => r.id === id)) {
+                    showToast(`Reseller ID ${id} already exists`, 'error');
+                    return;
+                }
+                state.resellers.push({ id, name, phone, pin, paymentMethod, paymentAccount });
+                saveState();
+                renderAdminDashboard();
+                closeModal('modal-add-reseller');
+                showToast(`Added reseller ${id}`);
+            }
+        }
+
+        function deleteReseller(resellerId) {
+            state.resellers = state.resellers.filter(r => r.id !== resellerId);
+            state.orders = state.orders.filter(o => o.resellerId !== resellerId);
+            state.payouts = state.payouts.filter(p => p.resellerId !== resellerId);
+            saveState();
+            renderAdminDashboard();
+            showToast(`Deleted ${resellerId}`, 'info');
+        }
+
+        function handleAddCommission(event) {
+            event.preventDefault();
+            const resellerId = document.getElementById('form-comm-reseller').value;
+            const orderId = document.getElementById('form-comm-order-id').value.trim().toUpperCase();
+            const date = document.getElementById('form-comm-date').value;
+            const saleAmount = Number(document.getElementById('form-comm-sale').value);
+            const commissionAmount = Number(document.getElementById('form-comm-amount').value);
+
+            if (!resellerId || !orderId || saleAmount <= 0 || commissionAmount <= 0) {
+                showToast('Enter valid order & commission amounts', 'error');
+                return;
+            }
+
+            state.orders.push({
+                id: orderId,
+                resellerId,
+                date,
+                saleAmount,
+                commissionAmount
+            });
+            saveState();
+            renderAdminDashboard();
+            closeModal('modal-add-commission');
+            showToast(`Added ${formatBDT(commissionAmount)} commission for ${resellerId}`);
+        }
+
+        function deleteOrder(orderId) {
+            state.orders = state.orders.filter(o => o.id !== orderId);
+            saveState();
+            renderAdminDashboard();
+            showToast('Order commission removed', 'info');
+        }
+
+        function openPayoutForReseller(resellerId) {
+            openModal('modal-add-payout');
+            document.getElementById('form-pay-reseller').value = resellerId;
+            prefillPayoutResellerDetails();
+        }
+
+        function prefillPayoutResellerDetails() {
+            const resellerId = document.getElementById('form-pay-reseller').value;
+            const reseller = state.resellers.find(r => r.id === resellerId);
+            if (!reseller) return;
+            const summary = getResellerSummary(resellerId);
+            document.getElementById('form-pay-method').value = reseller.paymentMethod;
+            document.getElementById('form-pay-account').value = reseller.paymentAccount;
+            document.getElementById('form-pay-amount').value = summary.dueBalance > 0 ? summary.dueBalance : '';
+            document.getElementById('form-pay-due-hint').textContent = `Current Due Balance: ${formatBDT(summary.dueBalance)}`;
+        }
+
+        function handleAddPayout(event) {
+            event.preventDefault();
+            const resellerId = document.getElementById('form-pay-reseller').value;
+            const amount = Number(document.getElementById('form-pay-amount').value);
+            const date = document.getElementById('form-pay-date').value;
+            const method = document.getElementById('form-pay-method').value;
+            const account = document.getElementById('form-pay-account').value.trim();
+            const trxId = document.getElementById('form-pay-trx').value.trim().toUpperCase();
+            const status = document.getElementById('form-pay-status').value;
+            const note = document.getElementById('form-pay-note').value.trim();
+
+            if (!resellerId || amount <= 0 || !account || !trxId) {
+                showToast('Please fill all required payout details', 'error');
+                return;
+            }
+
+            state.payouts.push({
+                id: 'PAY-' + Date.now().toString().slice(-5),
+                resellerId,
+                date,
+                amount,
+                method,
+                account,
+                trxId,
+                status,
+                note
+            });
+            saveState();
+            renderAdminDashboard();
+            closeModal('modal-add-payout');
+            showToast(`Recorded ${formatBDT(amount)} payout (${status})`);
+        }
+
+        function updatePayoutStatus(payoutId, newStatus) {
+            const payout = state.payouts.find(p => p.id === payoutId);
+            if (!payout) return;
+            payout.status = newStatus;
+            saveState();
+            renderAdminDashboard();
+            showToast(`Payout status updated to ${newStatus}`);
+        }
+
+        function deletePayout(payoutId) {
+            state.payouts = state.payouts.filter(p => p.id !== payoutId);
+            saveState();
+            renderAdminDashboard();
+            showToast('Payout record deleted', 'info');
+        }
+
+        // =====================================================================
+        // 7. RECEIPT MODAL & GOOGLE SHEETS SYNC
+        // =====================================================================
+        function openReceiptModal(payoutId) {
+            const payout = state.payouts.find(p => p.id === payoutId);
+            if (!payout) return;
+            const reseller = state.resellers.find(r => r.id === payout.resellerId);
+            activeReceiptPayout = { payout, reseller };
+
+            document.getElementById('rcpt-status-badge').innerHTML = getStatusBadge(payout.status);
+            document.getElementById('rcpt-reseller').textContent = reseller ? `${reseller.name} (${reseller.id})` : payout.resellerId;
+            document.getElementById('rcpt-date').textContent = payout.date;
+            document.getElementById('rcpt-method').textContent = payout.method;
+            document.getElementById('rcpt-account').textContent = payout.account;
+            document.getElementById('rcpt-trx').textContent = payout.trxId;
+            document.getElementById('rcpt-note').textContent = payout.note || '—';
+            document.getElementById('rcpt-amount').textContent = formatBDT(payout.amount);
+
+            document.getElementById('modal-receipt').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function copyReceiptText() {
+            if (!activeReceiptPayout) return;
+            const { payout, reseller } = activeReceiptPayout;
+            const lines = [
+                'BD Reseller Market — Payment Receipt',
+                `Reseller: ${reseller ? reseller.name : payout.resellerId} (${payout.resellerId})`,
+                `Date: ${payout.date}`,
+                `Method: ${payout.method} (${payout.account})`,
+                `TrxID: ${payout.trxId}`,
+                `Amount: ${formatBDT(payout.amount)}`,
+                `Status: ${payout.status}`
+            ].join('\n');
+
+            const temp = document.createElement('textarea');
+            temp.value = lines;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Receipt details copied');
+        }
+
+        function saveSheetsConfig(shouldSync) {
+            const url = document.getElementById('sheets-webhook-url').value.trim();
+            localStorage.setItem(SHEETS_URL_KEY, url);
+            if (shouldSync) {
+                syncWithGoogleSheets(false);
+            } else {
+                showToast('Webhook URL saved');
+            }
+        }
+
+        async function syncWithGoogleSheets(silent = false) {
+            const url = (localStorage.getItem(SHEETS_URL_KEY) || '').trim();
+            const badge = document.getElementById('sync-status-badge');
+            if (!url) {
+                if (badge) {
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Local Ready`;
+                }
+                if (!silent) showToast('Saved locally. Add a Google Sheets URL to sync externally.', 'info');
+                return;
+            }
+
+            try {
+                if (badge) {
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Syncing...`;
+                }
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        brand: 'BD Reseller Market',
+                        updatedAt: new Date().toISOString(),
+                        data: state
+                    })
+                });
+                if (badge) {
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Synced`;
+                }
+                if (!silent) showToast('Synced with Google Sheets');
+            } catch (err) {
+                console.error('Sheets sync error:', err);
+                if (badge) {
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Sync Error`;
+                }
+                if (!silent) showToast('Failed to sync with Google Sheets', 'error');
+            }
+        }
+
+        function resetDemoData() {
+            state = cloneData(SEED_DATA);
+            saveState(false);
+            closeModal('modal-sheets-sync');
+            renderDemoPills();
+            if (isAdminAuthenticated) {
+                renderAdminDashboard();
+            } else if (activeResellerId) {
+                renderResellerDashboard(activeResellerId);
+            }
+            showToast('Demo data restored', 'info');
+        }
+
+        // =====================================================================
+        // 8. INITIALIZATION
+        // =====================================================================
+        window.addEventListener('hashchange', () => {
+            if (window.location.hash === '#admin') {
+                openSecretAdminLogin();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderDemoPills();
+            if (window.location.hash === '#admin') {
+                switchPortal('admin');
+            } else {
+                switchPortal('reseller-login');
+            }
+            lucide.createIcons();
+        });
+    </script>
 </body>
 </html>
